@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hydra</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg viewBox='0 0 24 24' fill='%2300e5ff' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='12' cy='12' r='9' fill='none' stroke='%2300e5ff' stroke-width='2'/%3E%3Cpolygon points='12,5 15,10 12,9 9,10' fill='%2300e5ff'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="radar.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app">
+        <header class="header">
+            <div class="header-left">
+                <div class="logo">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--accent)" stroke-width="2">
+                        <circle cx="12" cy="12" r="9"/>
+                        <circle cx="12" cy="12" r="4"/>
+                        <line x1="12" y1="3" x2="12" y2="21" stroke-dasharray="2,2"/>
+                        <line x1="3" y1="12" x2="21" y2="12" stroke-dasharray="2,2"/>
+                        <polygon points="12,5 15,10 12,9 9,10" fill="var(--accent)" stroke="none"/>
+                    </svg>
+                    <div class="logo-text">
+                        <span class="logo-title">HYDRA</span>
+                        <span class="logo-sub">TACTICAL OVERLAY</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="header-center">
+                <div class="status" id="status-badge">
+                    <span class="status-dot"></span>
+                    <span class="status-label" id="status-text">Connecting</span>
+                </div>
+                <div class="meta-pill" id="spectating-pill" style="display:none">
+                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <span id="spectating-text">—</span>
+                </div>
+                <div class="meta-pill map-selector-pill">
+                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                    <span id="current-map-name">de_dust2</span>
+                </div>
+                <div class="meta-pill round-phase-pill" id="round-phase-pill" style="display:none">
+                    <span id="round-phase-text">WARMUP</span>
+                </div>
+                <div class="meta-pill fps-pill">
+                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                    <span id="fps-counter">0</span>
+                    <span class="fps-unit">FPS</span>
+                </div>
+                <div class="round-history" id="round-history" style="display:none"></div>
+            </div>
+
+            <div class="header-right">
+                <button class="btn btn-overlay" id="open-overlay-btn" title="Open Transparent Radar Overlay (Always on Top)">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M3 9h6"/></svg>
+                    <span>Overlay</span>
+                </button>
+                <button class="btn btn-demo" id="toggle-demo-btn" title="Toggle Demo Mode">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+                    <span>Demo</span>
+                </button>
+                <button class="btn btn-settings" id="settings-toggle-btn" title="Settings">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+                </button>
+            </div>
+        </header>
+
+        <div class="layout">
+            <aside class="panel panel-ct" id="panel-ct">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <img src="/icons/ct_logo.svg" alt="Counter-Terrorists" class="team-logo ct-logo" title="Counter-Terrorists">
+                    </div>
+                    <span class="panel-count" id="ct-count">0</span>
+                </div>
+                <div class="panel-body" id="ct-roster">
+                    <div class="empty-state">Waiting for players...</div>
+                </div>
+            </aside>
+
+            <main class="radar">
+                <div class="bomb-alert" id="bomb-alert">
+                    <div class="bomb-alert-inner">
+                        <div class="bomb-alert-top">
+                            <svg class="bomb-alert-icon-svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+                            <span class="bomb-timer" id="bomb-timer">0:40</span>
+                        </div>
+                        <div class="bomb-alert-bottom">
+                            <span class="bomb-alert-label">BOMB PLANTED</span>
+                            <span class="bomb-alert-dot">•</span>
+                            <span class="bomb-alert-site" id="bomb-site-text">SITE A</span>
+                            <span class="defuse-timer" id="defuse-timer"></span>
+                            <span class="defuse-kit-badge" id="defuse-kit-badge" style="display:none">KIT</span>
+                            <span class="defuse-status-badge" id="defuse-status-badge" style="display:none">CAN DEFUSE</span>
+                        </div>
+                        <div class="bomb-alert-decision" id="bomb-alert-decision" style="display:none">
+                            <span class="dd-item"><span class="dd-label">REACH</span><span class="dd-value" id="dd-reach">-</span></span>
+                            <span class="dd-item"><span class="dd-label">DEFUSE</span><span class="dd-value" id="dd-defuse">-</span></span>
+                            <span class="dd-item"><span class="dd-label">NEAREST ENEMY</span><span class="dd-value" id="dd-enemy">-</span></span>
+                            <span class="dd-status" id="dd-status">SAFE</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Clutch Alert Overlay -->
+                <div class="clutch-alert" id="clutch-alert" style="display:none">
+                    <span class="clutch-label">CLUTCH</span>
+                    <span class="clutch-count" id="clutch-count">1v1</span>
+                </div>
+
+                <div class="canvas-wrap" id="canvas-wrapper">
+                    <!-- Waiting screen background: animated fallback + CS gameplay video + tactical grid -->
+                    <div class="radar-bg-fallback" id="bg-fallback"></div>
+                    <video id="bg-video" class="bg-video" autoplay muted loop playsinline preload="auto">
+                        <source src="https://valvearchive.com/Games/Counter-Strike%202/Videos/Responsive%20Smokes.mp4" type="video/mp4">
+                    </video>
+                    <div class="bg-grid" id="bg-grid"></div>
+
+                    <!-- CS2 Live Killfeed Notification Overlay (top-right) -->
+                    <div class="killfeed-container" id="killfeed-container"></div>
+
+                    <!-- CS2 HUD Scoreboard Widget at top middle of radar overlay -->
+                    <div class="cs2-hud-widget hud-top-center" id="score-display" style="display:none">
+                        <div class="hud-timer-box" id="hud-timer-box">
+                            <span class="hud-timer" id="hud-timer">0:00</span>
+                        </div>
+                        <div class="hud-scores-row">
+                            <div class="hud-team-score ct-score-box">
+                                <span class="hud-score-num" id="score-ct">0</span>
+                            </div>
+                            <div class="hud-score-divider"></div>
+                            <div class="hud-team-score t-score-box">
+                                <span class="hud-score-num" id="score-t">0</span>
+                            </div>
+                        </div>
+                        <div class="hud-alive-row">
+                            <div class="hud-team-alive ct-alive-box">
+                                <svg class="alive-icon" viewBox="0 0 24 24" width="11" height="11" fill="currentColor">
+                                    <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                                </svg>
+                                <span class="hud-alive-count" id="alive-ct">0</span>
+                            </div>
+                            <div class="hud-alive-divider"></div>
+                            <div class="hud-team-alive t-alive-box">
+                                <svg class="alive-icon" viewBox="0 0 24 24" width="11" height="11" fill="currentColor">
+                                    <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                                </svg>
+                                <span class="hud-alive-count" id="alive-t">0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Team Economy Widget -->
+                    <div class="economy-widget" id="economy-widget" style="display:none">
+                        <div class="economy-row ct-econ">
+                            <span class="econ-team">CT</span>
+                            <span class="econ-money" id="econ-ct-money">$0</span>
+                            <span class="econ-status" id="econ-ct-status">—</span>
+                        </div>
+                        <div class="economy-row t-econ">
+                            <span class="econ-team">T</span>
+                            <span class="econ-money" id="econ-t-money">$0</span>
+                            <span class="econ-status" id="econ-t-status">—</span>
+                        </div>
+                    </div>
+                    <!-- Floating Spectator Inspection Card Overlay -->
+                    <div class="spectator-card-overlay" id="spectator-card" style="display:none">
+                        <div class="spec-card-header">
+                            <div class="spec-player-identity">
+                                <span class="spec-color-badge" id="spec-color-dot"></span>
+                                <div class="spec-name-box">
+                                    <span class="spec-player-name" id="spec-name">s1mple</span>
+                                    <span class="spec-team-badge" id="spec-team">CT</span>
+                                </div>
+                            </div>
+                            <button class="spec-close-btn" id="spec-close-btn" title="Unlock Spectator View">
+                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                            </button>
+                        </div>
+                        <div class="spec-card-stats">
+                            <div class="spec-stat-item">
+                                <span class="spec-stat-val" id="spec-kda">21 / 8 / 4</span>
+                                <span class="spec-stat-lbl">K / D / A</span>
+                            </div>
+                            <div class="spec-stat-item">
+                                <span class="spec-stat-val" id="spec-hs">57%</span>
+                                <span class="spec-stat-lbl">HEADSHOT</span>
+                            </div>
+                            <div class="spec-healthbar">
+                                <div class="spec-healthbar-top">
+                                    <span class="spec-hp-lbl">HEALTH</span>
+                                    <span class="spec-stat-val" id="spec-hp">100 HP</span>
+                                </div>
+                                <div class="spec-healthbar-track">
+                                    <div class="spec-healthbar-fill" id="spec-hp-fill" style="width:100%"></div>
+                                </div>
+                            </div>
+                            <div class="spec-healthbar">
+                                <div class="spec-healthbar-top">
+                                    <span class="spec-hp-lbl">ARMOR</span>
+                                    <span class="spec-stat-val" id="spec-armor">100</span>
+                                </div>
+                                <div class="spec-healthbar-track">
+                                    <div class="spec-healthbar-fill" id="spec-armor-fill" style="width:100%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="spec-card-loadout">
+                            <div class="spec-wep-active">
+                                <span class="spec-wep-lbl">ACTIVE WEAPON</span>
+                                <span class="spec-wep-icon-box">
+                                    <img id="spec-active-wep" class="spec-active-wep-img" src="/icons/knife.svg" alt="Knife" title="Knife">
+                                </span>
+                            </div>
+                            <div class="spec-utility-row" id="spec-utility-icons">
+                                <!-- Dynamic Utility Icons -->
+                            </div>
+                        </div>
+                        <div class="spec-card-target-footer" id="spec-target-info">
+                            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
+                            <span id="spec-target-text">AIMING AT: DONK</span>
+                        </div>
+                    </div>
+
+                    <!-- Nearest Enemy Card Overlay (right side, shown while inspecting a player) -->
+                    <div class="nearest-card" id="nearest-card" style="display:none"></div>
+
+                    <canvas id="radar-canvas" width="1024" height="1024"></canvas>
+                    <div class="canvas-watermark" id="map-watermark">DE_DUST2</div>
+                    <div class="callout-tooltip" id="callout-tooltip" style="display:none"></div>
+                    <div class="canvas-controls">
+                        <button class="ctrl-btn" id="zoom-in-btn" title="Zoom In">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        </button>
+                        <button class="ctrl-btn" id="zoom-out-btn" title="Zoom Out">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        </button>
+                        <button class="ctrl-btn" id="reset-view-btn" title="Reset View">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </main>
+
+            <aside class="panel panel-t" id="panel-t">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <img src="/icons/t_logo.svg" alt="Terrorists" class="team-logo t-logo" title="Terrorists">
+                    </div>
+                    <span class="panel-count" id="t-count">0</span>
+                </div>
+                <div class="panel-body" id="t-roster">
+                    <div class="empty-state">Waiting for players...</div>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <div class="settings-overlay" id="settings-overlay"></div>
+    <div class="settings" id="settings-panel">
+        <div class="settings-header">
+            <h2>Settings</h2>
+            <button class="btn-close" id="close-settings-btn">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+        <div class="settings-body">
+            <div class="setting">
+                <div class="setting-label">Radar Zoom</div>
+                <div class="setting-control">
+                    <input type="range" id="setting-zoom" min="0.5" max="3.0" step="0.1" value="1.0">
+                    <span class="setting-value" id="val-zoom">1.0x</span>
+                </div>
+            </div>
+            <div class="setting">
+                <div class="setting-label">Player Marker Size</div>
+                <div class="setting-control">
+                    <input type="range" id="setting-dot-size" min="0.5" max="2.5" step="0.1" value="1.2">
+                    <span class="setting-value" id="val-dot-size">1.2x</span>
+                </div>
+            </div>
+            <div class="setting-divider"></div>
+            <div class="setting setting-toggle">
+                <label>
+                    <input type="checkbox" id="setting-view-cones" checked>
+                    <span class="toggle"></span>
+                    View Cones
+                </label>
+            </div>
+            <div class="setting setting-toggle">
+                <label>
+                    <input type="checkbox" id="setting-health-rings" checked>
+                    <span class="toggle"></span>
+                    Health Rings
+                </label>
+            </div>
+            <div class="setting setting-toggle">
+                <label>
+                    <input type="checkbox" id="setting-player-names" checked>
+                    <span class="toggle"></span>
+                    Player Labels
+                </label>
+            </div>
+            <div class="setting setting-toggle">
+                <label>
+                    <input type="checkbox" id="setting-enemies-only">
+                    <span class="toggle"></span>
+                    Enemies Only
+                </label>
+            </div>
+            <div class="setting setting-toggle">
+                <label>
+                    <input type="checkbox" id="setting-distance-line" checked>
+                    <span class="toggle"></span>
+                    Distance Line
+                </label>
+            </div>
+            <div class="setting setting-toggle">
+                <label>
+                    <input type="checkbox" id="setting-bomb-radius" checked>
+                    <span class="toggle"></span>
+                    Bomb Blast Radius
+                </label>
+            </div>
+            <div class="setting setting-toggle">
+                <label>
+                    <input type="checkbox" id="setting-status-halos" checked>
+                    <span class="toggle"></span>
+                    Status Halos
+                </label>
+            </div>
+            <div class="setting setting-toggle">
+                <label>
+                    <input type="checkbox" id="setting-active-grenades" checked>
+                    <span class="toggle"></span>
+                    Utility & Grenade Layer
+                </label>
+            </div>
+            <div class="setting setting-toggle">
+                <label>
+                    <input type="checkbox" id="setting-target-line" checked>
+                    <span class="toggle"></span>
+                    Spectator Target Tracer
+                </label>
+            </div>
+            <div class="setting setting-toggle">
+                <label>
+                    <input type="checkbox" id="setting-ghost-trails">
+                    <span class="toggle"></span>
+                    Enemy Ghost Trails
+                </label>
+            </div>
+            <div class="setting setting-toggle">
+                <label>
+                    <input type="checkbox" id="setting-death-markers" checked>
+                    <span class="toggle"></span>
+                    Death Markers
+                </label>
+            </div>
+            <div class="setting setting-toggle">
+                <label>
+                    <input type="checkbox" id="setting-show-dropped-weapons" checked>
+                    <span class="toggle"></span>
+                    Show Dropped Weapons
+                </label>
+            </div>
+            <div class="setting setting-toggle">
+                <label>
+                    <input type="checkbox" id="setting-highlight-alert" checked>
+                    <span class="toggle"></span>
+                    Highlight Alerts
+                </label>
+            </div>
+            <div class="setting setting-toggle">
+                <label>
+                    <input type="checkbox" id="setting-audio-alerts">
+                    <span class="toggle"></span>
+                    Sound Alerts (Bomb / Defuse / Enemy)
+                </label>
+            </div>
+            <div class="setting setting-toggle">
+                <label>
+                    <input type="checkbox" id="setting-economy-widget" checked>
+                    <span class="toggle"></span>
+                    Team Economy Widget
+                </label>
+            </div>
+            <div class="setting setting-toggle">
+                <label>
+                    <input type="checkbox" id="setting-clutch-alert" checked>
+                    <span class="toggle"></span>
+                    Clutch Alert
+                </label>
+            </div>
+            <div class="setting setting-toggle">
+                <label>
+                    <input type="checkbox" id="setting-callouts" checked>
+                    <span class="toggle"></span>
+                    Map Callouts
+                </label>
+            </div>
+            <div class="setting-divider"></div>
+            <div class="setting">
+                <div class="setting-label">Color Mode</div>
+                <select id="setting-color-mode">
+                    <option value="team">Team Colors</option>
+                    <option value="match">Match Colors</option>
+                </select>
+            </div>
+            <div class="setting-divider"></div>
+            <div class="setting" style="flex-direction:column;gap:8px;">
+                <div class="setting-label" style="display:flex;align-items:center;gap:6px;">
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="var(--accent)" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M3 9h6"/></svg>
+                    Radar Overlay Window
+                </div>
+                <div style="font-size:10px;color:var(--text-muted);line-height:1.5;">
+                    Opens a transparent floating window with only the radar. Drag the top bar to move it, drag edges to resize. 
+                    <br><br>
+                    💡 <strong style="color:var(--text-secondary)">Always-on-top tip:</strong> After opening, right-click the window's taskbar button → <em>Always on top</em>, or use a tool like DeskPins.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="radar.js?v=1.0.10"></script>
+    <script>
+    (function() {
+        // Native overlay toast notification
+        function showOverlayToast() {
+            const existing = document.getElementById('overlay-toast');
+            if (existing) { existing.remove(); return; }
+
+            const toast = document.createElement('div');
+            toast.id = 'overlay-toast';
+            toast.innerHTML = `
+                <div style="display:flex;align-items:flex-start;gap:12px;">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#00e5ff" stroke-width="2" flex-shrink="0" style="margin-top:1px">
+                        <rect x="3" y="3" width="18" height="18" rx="2"/>
+                        <path d="M9 3v18M3 9h6"/>
+                    </svg>
+                    <div>
+                        <div style="font-weight:700;font-size:12px;color:#fff;margin-bottom:4px;">Native Overlay Available</div>
+                        <div style="font-size:11px;color:#8891a8;line-height:1.5;">
+                            Run <code style="background:rgba(0,229,255,0.1);color:#00e5ff;padding:1px 5px;border-radius:3px;font-size:10px;">overlay.bat</code>
+                            or <code style="background:rgba(0,229,255,0.1);color:#00e5ff;padding:1px 5px;border-radius:3px;font-size:10px;">python overlay_native.py</code>
+                            for a real always-on-top window that stays above CS2.
+                        </div>
+                    </div>
+                    <button onclick="this.closest('#overlay-toast').remove()" style="background:none;border:none;color:#4d566b;cursor:pointer;font-size:16px;padding:0;margin-left:auto;line-height:1;">&#x2715;</button>
+                </div>
+            `;
+            Object.assign(toast.style, {
+                position: 'fixed',
+                bottom: '24px',
+                right: '24px',
+                zIndex: '9999',
+                background: 'rgba(8,12,22,0.97)',
+                border: '1px solid rgba(0,229,255,0.25)',
+                borderRadius: '12px',
+                padding: '16px 18px',
+                maxWidth: '340px',
+                boxShadow: '0 16px 48px rgba(0,0,0,0.6), 0 0 0 1px rgba(0,229,255,0.05)',
+                backdropFilter: 'blur(20px)',
+                fontFamily: 'Inter, sans-serif',
+                animation: 'toast-in 0.3s cubic-bezier(0.16,1,0.3,1)',
+            });
+            document.head.insertAdjacentHTML('beforeend',
+                '<style>@keyframes toast-in{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}</style>'
+            );
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                if (toast.parentNode) {
+                    toast.style.transition = 'opacity 0.3s,transform 0.3s';
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateY(8px)';
+                    setTimeout(() => toast.remove(), 320);
+                }
+            }, 8000);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const btn = document.getElementById('open-overlay-btn');
+            if (btn) {
+                btn.addEventListener('click', showOverlayToast);
+            }
+        });
+    })();
+    </script>
+</body>
+</html>

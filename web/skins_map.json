@@ -1,0 +1,22 @@
+{
+  "ak-47": "https://raw.githubusercontent.com/ByMyKel/CSGO-API/main/public/images/weapons/ak-47.png",
+  "m4a4": "https://raw.githubusercontent.com/ByMyKel/CSGO-API/main/public/images/weapons/m4a4.png",
+  "m4a1-s": "https://raw.githubusercontent.com/ByMyKel/CSGO-API/main/public/images/weapons/m4a1-s.png",
+  "awp": "https://raw.githubusercontent.com/ByMyKel/CSGO-API/main/public/images/weapons/awp.png",
+  "desert eagle": "https://raw.githubusercontent.com/ByMyKel/CSGO-API/main/public/images/weapons/desert-eagle.png",
+  "glock-18": "https://raw.githubusercontent.com/ByMyKel/CSGO-API/main/public/images/weapons/glock-18.png",
+  "usp-s": "https://raw.githubusercontent.com/ByMyKel/CSGO-API/main/public/images/weapons/usp-s.png",
+  "p250": "https://raw.githubusercontent.com/ByMyKel/CSGO-API/main/public/images/weapons/p250.png",
+  "five-seven": "https://raw.githubusercontent.com/ByMyKel/CSGO-API/main/public/images/weapons/five-seven.png",
+  "tec-9": "https://raw.githubusercontent.com/ByMyKel/CSGO-API/main/public/images/weapons/tec-9.png",
+  "knife": "https://raw.githubusercontent.com/ByMyKel/CSGO-API/main/public/images/weapons/karambit.png",
+  "bayonet": "https://raw.githubusercontent.com/ByMyKel/CSGO-API/main/public/images/weapons/bayonet.png",
+  "karambit": "https://raw.githubusercontent.com/ByMyKel/CSGO-API/main/public/images/weapons/karambit.png",
+  "butterfly": "https://raw.githubusercontent.com/ByMyKel/CSGO-API/main/public/images/weapons/butterfly-knife.png",
+  "flashbang": "https://raw.githubusercontent.com/ByMyKel/CSGO-API/main/public/images/weapons/flashbang.png",
+  "he grenade": "https://raw.githubusercontent.com/ByMyKel/CSGO-API/main/public/images/weapons/he-grenade.png",
+  "smoke grenade": "https://raw.githubusercontent.com/ByMyKel/CSGO-API/main/public/images/weapons/smoke-grenade.png",
+  "molotov": "https://raw.githubusercontent.com/ByMyKel/CSGO-API/main/public/images/weapons/molotov.png",
+  "incendiary": "https://raw.githubusercontent.com/ByMyKel/CSGO-API/main/public/images/weapons/incendiary-grenade.png",
+  "c4": "https://raw.githubusercontent.com/ByMyKel/CSGO-API/main/public/images/weapons/c4-explosive.png"
+}

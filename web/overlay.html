@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hydra Overlay</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg viewBox='0 0 24 24' fill='%237fd4ff' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='12' cy='12' r='9' fill='none' stroke='%237fd4ff' stroke-width='2'/%3E%3Cpolygon points='12,5 15,10 12,9 9,10' fill='%237fd4ff'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="radar.css">
+    <style>
+        /* ── Overlay palette ── cold graphite ramp, one ice-blue accent ──
+           All rules here are scoped to #overlay-shell so they never leak into
+           the main radar page (which shares radar.css). Card classes that live
+           in radar.css are re-styled below, still under #overlay-shell. */
+        :root {
+            --ov-bg:         rgba(13, 16, 22, 0.90);
+            --ov-surface:    rgba(22, 26, 35, 0.96);
+            --ov-surface-2:  rgba(30, 35, 46, 0.95);
+            --ov-raised:     rgba(255, 255, 255, 0.045);
+            --ov-hair:       rgba(255, 255, 255, 0.08);
+            --ov-hair-2:     rgba(255, 255, 255, 0.14);
+            --ov-text:       #e7eaf0;
+            --ov-text-2:     #9aa4b6;
+            --ov-text-3:     #5f6a7d;
+            --ov-accent:     #7fd4ff;
+            --ov-accent-dim: rgba(127, 212, 255, 0.16);
+
+            --radius: 14px;
+            --transition: 0.16s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: transparent !important;
+            font-family: 'Inter', -apple-system, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            user-select: none;
+        }
+
+        #overlay-shell {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            background: var(--ov-bg);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: var(--radius);
+            border: 1px solid var(--ov-hair);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+            transition: opacity var(--transition);
+        }
+
+        #drag-handle {
+            height: 32px;
+            flex-shrink: 0;
+            background: var(--ov-raised);
+            border-bottom: 1px solid var(--ov-hair);
+            border-radius: var(--radius) var(--radius) 0 0;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 0 8px;
+            cursor: grab;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Signature: one quiet live tick on the handle rail. */
+        #drag-handle::before {
+            content: '';
+            position: absolute;
+            left: 12px;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--ov-accent);
+            opacity: 0.9;
+        }
+
+        #drag-handle:active { cursor: grabbing; }
+
+        .drag-title {
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 0.02em;
+            color: var(--ov-text-2);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .action-btn {
+            background: transparent;
+            border: 1px solid var(--ov-hair);
+            color: var(--ov-text-2);
+            border-radius: 8px;
+            height: 22px;
+            padding: 0 8px;
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: background-color var(--transition), border-color var(--transition), color var(--transition);
+        }
+
+        .action-btn:hover {
+            background: var(--ov-raised);
+            border-color: var(--ov-hair-2);
+            color: var(--ov-text);
+        }
+
+        .action-btn:focus-visible {
+            outline: none;
+            border-color: var(--ov-accent);
+            box-shadow: 0 0 0 2px var(--ov-accent-dim);
+        }
+
+        #radar-wrap {
+            position: relative;
+            flex: 1;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #radar-canvas {
+            display: block;
+            max-width: 100%;
+            max-height: 100%;
+            aspect-ratio: 1 / 1;
+        }
+
+        /* ── Settings drawer ── */
+        #overlay-settings-panel {
+            position: absolute;
+            top: 40px;
+            right: 8px;
+            width: 232px;
+            background: var(--ov-surface);
+            border: 1px solid var(--ov-hair);
+            border-radius: 12px;
+            padding: 16px;
+            z-index: 100;
+            box-shadow: 0 20px 44px rgba(0, 0, 0, 0.6);
+            display: none;
+            flex-direction: column;
+            gap: 16px;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+
+        #overlay-settings-panel.open { display: flex; }
+
+        .setting-row {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .setting-label-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--ov-text-2);
+        }
+
+        .setting-val {
+            color: var(--ov-text);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            font-weight: 500;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Range inputs — quiet track, small accent thumb */
+        #overlay-settings-panel input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 20px;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        #overlay-settings-panel input[type="range"]::-webkit-slider-runnable-track {
+            height: 3px;
+            border-radius: 2px;
+            background: var(--ov-hair-2);
+        }
+
+        #overlay-settings-panel input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            margin-top: -5.5px;
+            border-radius: 50%;
+            background: var(--ov-accent);
+            border: none;
+        }
+
+        #overlay-settings-panel input[type="range"]::-moz-range-track {
+            height: 3px;
+            border-radius: 2px;
+            background: var(--ov-hair-2);
+        }
+
+        #overlay-settings-panel input[type="range"]::-moz-range-thumb {
+            width: 14px;
+            height: 14px;
+            border: none;
+            border-radius: 50%;
+            background: var(--ov-accent);
+        }
+
+        #overlay-settings-panel input[type="range"]:focus-visible {
+            outline: none;
+        }
+
+        #overlay-settings-panel input[type="range"]:focus-visible::-webkit-slider-thumb {
+            box-shadow: 0 0 0 3px var(--ov-accent-dim);
+        }
+
+        /* Transparent mode when background is removed */
+        #overlay-shell.transparent-bg {
+            background: transparent !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            border-color: transparent !important;
+            box-shadow: none !important;
+        }
+
+        #overlay-shell.transparent-bg #drag-handle {
+            background: transparent;
+            border-bottom-color: transparent;
+        }
+
+        /* ── Toggles ── */
+        .toggle-switch-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--ov-text-2);
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 34px;
+            height: 18px;
+        }
+
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+
+        .toggle-slider {
+            position: absolute;
+            inset: 0;
+            background: var(--ov-hair-2);
+            border-radius: 9px;
+            cursor: pointer;
+            transition: background-color var(--transition);
+        }
+
+        .toggle-slider::before {
+            content: '';
+            position: absolute;
+            left: 2px;
+            top: 2px;
+            width: 14px;
+            height: 14px;
+            background: #e7eaf0;
+            border-radius: 50%;
+            transition: transform var(--transition);
+        }
+
+        .toggle-switch input:checked + .toggle-slider {
+            background: var(--ov-accent);
+        }
+
+        .toggle-switch input:checked + .toggle-slider::before {
+            background: #0d1016;
+            transform: translateX(16px);
+        }
+
+        .toggle-switch input:focus-visible + .toggle-slider {
+            box-shadow: 0 0 0 2px var(--ov-accent-dim);
+        }
+
+        /* ══════════════════════════════════════════════════════════════
+           Card surfaces live in radar.css (shared with the radar page),
+           so the overlay re-skins them here, scoped to #overlay-shell.
+           JS writes inline styles for team color, dot color, HP/armor fill
+           and target color — those stay untouched and keep working.
+           ══════════════════════════════════════════════════════════════ */
+
+        #overlay-shell .spectator-card-overlay {
+            background: var(--ov-surface);
+            border: 1px solid var(--ov-hair);
+            border-radius: 10px;
+            padding: 8px;
+            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            color: var(--ov-text);
+            font-family: 'Inter', sans-serif;
+        }
+
+        #overlay-shell .nearest-card {
+            background: var(--ov-surface);
+            border: 1px solid var(--ov-hair);
+            border-radius: 10px;
+            padding: 8px;
+            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            color: var(--ov-text);
+        }
+
+        #overlay-shell .spec-card-header {
+            border-bottom: 1px solid var(--ov-hair);
+            padding-bottom: 8px;
+        }
+
+        #overlay-shell .spec-player-name {
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            color: var(--ov-text);
+        }
+
+        #overlay-shell .spec-team-badge {
+            font-size: 9px;
+            font-weight: 600;
+            padding: 1px 5px;
+            border-radius: 4px;
+        }
+
+        #overlay-shell .spec-close-btn {
+            background: transparent;
+            border: 1px solid var(--ov-hair);
+            color: var(--ov-text-3);
+            border-radius: 6px;
+            width: 20px;
+            height: 20px;
+            transition: background-color var(--transition), border-color var(--transition), color var(--transition);
+        }
+
+        #overlay-shell .spec-close-btn:hover {
+            background: var(--ov-raised);
+            border-color: var(--ov-hair-2);
+            color: var(--ov-text);
+        }
+
+        #overlay-shell .spec-card-stats {
+            background: var(--ov-raised);
+            border-radius: 8px;
+            gap: 8px;
+            padding: 8px 0;
+            margin: 8px 0;
+        }
+
+        #overlay-shell .spec-stat-val {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            font-weight: 500;
+            font-variant-numeric: tabular-nums;
+            color: var(--ov-text);
+        }
+
+        #overlay-shell .spec-stat-lbl,
+        #overlay-shell .spec-hp-lbl,
+        #overlay-shell .spec-wep-lbl {
+            font-size: 9px;
+            font-weight: 500;
+            letter-spacing: 0.02em;
+            color: var(--ov-text-3);
+        }
+
+        #overlay-shell .spec-healthbar-track {
+            height: 6px;
+            background: var(--ov-hair);
+            border-radius: 3px;
+        }
+
+        #overlay-shell .spec-healthbar-fill {
+            border-radius: 3px;
+            transition: width var(--transition), background-color var(--transition);
+        }
+
+        #overlay-shell .spec-wep-icon-box {
+            background: var(--ov-raised);
+            border: 1px solid var(--ov-hair);
+            border-radius: 8px;
+        }
+
+        /* Kill the cyan glow on the weapon glyph — chrome, not data */
+        #overlay-shell .spec-active-wep-img {
+            filter: none;
+        }
+
+        #overlay-shell .spec-util-img {
+            background: var(--ov-raised);
+            border-radius: 6px;
+        }
+
+        #overlay-shell .spec-card-target-footer {
+            border-top: 1px solid var(--ov-hair);
+            margin-top: 8px;
+            padding-top: 8px;
+            font-size: 10px;
+            font-weight: 500;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        #overlay-shell .nearest-title {
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            color: var(--ov-text-2);
+        }
+
+        #overlay-shell .nearest-title svg { color: var(--ov-text-3); }
+
+        #overlay-shell .nearest-dist {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            font-weight: 500;
+            font-variant-numeric: tabular-nums;
+            color: var(--ov-text-2);
+            background: var(--ov-raised);
+            border-radius: 6px;
+            padding: 2px 6px;
+        }
+
+        #overlay-shell .nearest-header {
+            border-bottom: 1px solid var(--ov-hair);
+        }
+
+        #overlay-shell .nearest-card .player-card {
+            background: var(--ov-raised);
+            border: 1px solid var(--ov-hair);
+        }
+
+        #overlay-shell .callout-tooltip {
+            background: var(--ov-surface-2);
+            border: 1px solid var(--ov-hair-2);
+            border-radius: 8px;
+            color: var(--ov-text);
+            font-family: 'JetBrains Mono', 'Inter', monospace;
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 0.01em;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+        }
+    </style>
+</head>
+<body>
+    <div id="overlay-shell">
+        <div id="drag-handle">
+            <div class="header-actions">
+                <button class="action-btn" id="toggle-settings-btn" title="Toggle Settings">
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="3"/>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                    </svg>
+                    Settings
+                </button>
+            </div>
+        </div>
+
+        <div id="overlay-settings-panel">
+            <div class="setting-row">
+                <div class="setting-label-row">
+                    <span>Opacity</span>
+                    <span class="setting-val" id="opacity-val">85%</span>
+                </div>
+                <input type="range" id="opacity-slider" min="20" max="100" value="85">
+            </div>
+            <div class="setting-row">
+                <div class="setting-label-row">
+                    <span>Zoom</span>
+                    <span class="setting-val" id="zoom-val">1.0x</span>
+                </div>
+                <input type="range" id="zoom-slider" min="0.7" max="2.2" step="0.05" value="1.0">
+            </div>
+            <div class="toggle-switch-row">
+                <span>Remove Background</span>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="bg-remover-checkbox">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+            <div class="toggle-switch-row">
+                <span>Map Callouts</span>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="callouts-checkbox" checked>
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+        </div>
+
+        <div id="radar-wrap">
+            <!-- Spectator Inspection Card Overlay -->
+            <div class="spectator-card-overlay" id="spectator-card" style="display:none">
+                <div class="spec-card-header">
+                    <div class="spec-player-identity">
+                        <span class="spec-color-badge" id="spec-color-dot"></span>
+                        <div class="spec-name-box">
+                            <span class="spec-player-name" id="spec-name">s1mple</span>
+                            <span class="spec-team-badge" id="spec-team">CT</span>
+                        </div>
+                    </div>
+                    <button class="spec-close-btn" id="spec-close-btn" title="Unlock Spectator View">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                </div>
+                <div class="spec-card-stats">
+                    <div class="spec-stat-item">
+                        <span class="spec-stat-val" id="spec-kda">0 / 0 / 0</span>
+                        <span class="spec-stat-lbl">K / D / A</span>
+                    </div>
+                    <div class="spec-stat-item">
+                        <span class="spec-stat-val" id="spec-hs">0%</span>
+                        <span class="spec-stat-lbl">HEADSHOT</span>
+                    </div>
+                    <div class="spec-healthbar">
+                        <div class="spec-healthbar-top">
+                            <span class="spec-hp-lbl">HEALTH</span>
+                            <span class="spec-stat-val" id="spec-hp">100 HP</span>
+                        </div>
+                        <div class="spec-healthbar-track">
+                            <div class="spec-healthbar-fill" id="spec-hp-fill" style="width:100%"></div>
+                        </div>
+                    </div>
+                    <div class="spec-healthbar">
+                        <div class="spec-healthbar-top">
+                            <span class="spec-hp-lbl">ARMOR</span>
+                            <span class="spec-stat-val" id="spec-armor">100</span>
+                        </div>
+                        <div class="spec-healthbar-track">
+                            <div class="spec-healthbar-fill" id="spec-armor-fill" style="width:100%"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="spec-card-loadout">
+                    <div class="spec-wep-active">
+                        <span class="spec-wep-lbl">ACTIVE WEAPON</span>
+                        <span class="spec-wep-icon-box">
+                            <img id="spec-active-wep" class="spec-active-wep-img" src="/icons/knife.svg" alt="Knife" title="Knife">
+                        </span>
+                    </div>
+                    <div class="spec-utility-row" id="spec-utility-icons">
+                        <!-- Dynamic Utility Icons -->
+                    </div>
+                </div>
+                <div class="spec-card-target-footer" id="spec-target-info">
+                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
+                    <span id="spec-target-text">—</span>
+                </div>
+            </div>
+
+            <!-- Nearest Enemy Card Overlay -->
+            <div class="nearest-card" id="nearest-card" style="display:none"></div>
+
+            <canvas id="radar-canvas" width="1024" height="1024"></canvas>
+            <div class="callout-tooltip" id="callout-tooltip" style="display:none"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { CS2RadarUI } from './radar.js?v=1.0.10';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            window.radarUI = new CS2RadarUI();
+
+            const canvas = document.getElementById('radar-canvas');
+            if (canvas) {
+                canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+            }
+
+            const settingsBtn = document.getElementById('toggle-settings-btn');
+            const panel = document.getElementById('overlay-settings-panel');
+            const opacitySlider = document.getElementById('opacity-slider');
+            const opacityVal = document.getElementById('opacity-val');
+            const zoomSlider = document.getElementById('zoom-slider');
+            const zoomVal = document.getElementById('zoom-val');
+            const bgRemover = document.getElementById('bg-remover-checkbox');
+            const shell = document.getElementById('overlay-shell');
+
+            if (settingsBtn && panel) {
+                settingsBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    panel.classList.toggle('open');
+                });
+            }
+
+            if (opacitySlider) {
+                opacitySlider.addEventListener('input', (e) => {
+                    const val = e.target.value;
+                    opacityVal.textContent = `${val}%`;
+                    shell.style.opacity = val / 100;
+                });
+            }
+
+            if (zoomSlider) {
+                zoomSlider.addEventListener('input', (e) => {
+                    const val = parseFloat(e.target.value);
+                    zoomVal.textContent = `${val.toFixed(1)}x`;
+                    if (window.radarUI) {
+                        window.radarUI.zoom = val;
+                    }
+                });
+            }
+
+            if (bgRemover) {
+                bgRemover.addEventListener('change', (e) => {
+                    shell.classList.toggle('transparent-bg', e.target.checked);
+                });
+            }
+
+            const calloutsCheckbox = document.getElementById('callouts-checkbox');
+            if (calloutsCheckbox && window.radarUI) {
+                calloutsCheckbox.checked = !!window.radarUI.settings.showCallouts;
+                calloutsCheckbox.addEventListener('change', (e) => {
+                    if (window.radarUI) {
+                        window.radarUI.settings.showCallouts = e.target.checked;
+                        window.radarUI.saveSettings();
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
