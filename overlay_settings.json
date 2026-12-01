@@ -1,0 +1,13 @@
+{
+  "opacity": 0.41983471074380163,
+  "radar_zoom": 0.9727272727272727,
+  "show_names": true,
+  "show_rings": true,
+  "show_cones": true,
+  "enemies_only": false,
+  "show_bomb": true,
+  "win_x": 565,
+  "win_y": 329,
+  "win_w": 370,
+  "win_h": 420
+}

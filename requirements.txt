@@ -1,0 +1,11 @@
+# CS2 Web Radar dependencies
+#
+# The CORE radar (reader + web server) needs NO third-party packages -
+# it is pure Python standard library.
+#
+# Pillow is only required by the optional desktop overlays
+# (overlay_native.py / overlay_exclusive.py). overlay.bat installs it
+# automatically on first run.
+#
+# Install everything with:  pip install -r requirements.txt
+Pillow>=9.0.0

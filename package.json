@@ -1,0 +1,9 @@
+{
+  "name": "cs2-web-radar",
+  "private": true,
+  "version": "1.0.0",
+  "description": "CS2 Tactical Radar - real-time memory reader with web UI",
+  "scripts": {
+    "start": "python main.py"
+  }
+}
